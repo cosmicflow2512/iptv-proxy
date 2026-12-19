@@ -122,7 +122,7 @@ func (c *Client) Action(config *config.ProxyConfig, action string, q url.Values)
 		if err != nil {
 			return
 		}
-		respBody, err = c.GetVideoOnDemandInfo(q["vod_id"][0])
+		respBody, err = c.vodInfoResponse(q["vod_id"][0])
 	case getSeriesCategories:
 		respBody, err = c.GetSeriesCategories()
 	case getSeries:
@@ -136,7 +136,7 @@ func (c *Client) Action(config *config.ProxyConfig, action string, q url.Values)
 		if err != nil {
 			return
 		}
-		respBody, err = c.GetSeriesInfo(q["series_id"][0])
+		respBody, err = c.seriesInfoResponse(q["series_id"][0])
 	case getShortEPG:
 		limit := 0
 
@@ -151,17 +151,20 @@ func (c *Client) Action(config *config.ProxyConfig, action string, q url.Values)
 				return
 			}
 		}
-		respBody, err = c.GetShortEPG(q["stream_id"][0], limit)
+		respBody, err = c.epgResponse(getShortEPG, q["stream_id"][0], limit)
 	case getSimpleDataTable:
 		httpcode, err = validateParams(q, "stream_id")
 		if err != nil {
 			return
 		}
-		respBody, err = c.GetEPG(q["stream_id"][0])
+		respBody, err = c.epgResponse(getSimpleDataTable, q["stream_id"][0], 0)
 	default:
-		respBody, err = c.login(config.User.String(), config.Password.String(), protocol+"://"+config.HostConfig.Hostname, config.AdvertisedPort, protocol)
+		respBody, err = c.login(config.User.String(), config.Password.String(), config.HostConfig.Hostname, config.AdvertisedPort, protocol)
 	}
 
+	if err != nil && httpcode == 0 {
+		httpcode = http.StatusBadGateway
+	}
 	return
 }
 
